@@ -62,6 +62,12 @@ html[data-density="compact"] .header-update-btn {
   padding: 0 10px 0 8px;
 }
 
+html[data-density="compact"] .header-cab-bypass-btn {
+  margin-right: 4px;
+  padding: 0 8px;
+  height: 28px;
+}
+
 html[data-density="compact"] #header-update-version {
   display: none;
 }

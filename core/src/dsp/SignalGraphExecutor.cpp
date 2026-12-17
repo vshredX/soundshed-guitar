@@ -475,6 +475,7 @@ void SignalGraphExecutor::ConfigureNodeProcessor(EffectProcessor& processor, con
         }
 
         composite->SeedInnerNodeTypeConfigDefaults(mNodeTypeConfigDefaults);
+        composite->SetInnerGlobalCabBypass(mGlobalCabBypass.load(std::memory_order_acquire));
     }
 
     processor.SetEnabled(node.enabled);
@@ -1199,7 +1200,7 @@ SignalGraphExecutor::DSPPerformanceStats SignalGraphExecutor::GetPerformanceStat
     for (const auto& [nodeId, state] : mNodeStates)
     {
         const int latencySamples =
-            (state.processor && state.processor->IsEnabled()) ? state.processor->GetLatencySamples() : 0;
+            IsNodeEffectivelyEnabled(state) ? state.processor->GetLatencySamples() : 0;
         stats.nodeLatencySamples[nodeId] = latencySamples;
 
         if (!diagnosticsEnabled)
@@ -1253,7 +1254,7 @@ int SignalGraphExecutor::GetTotalLatencySamples() const
         std::int64_t ownLatency = 0;
         auto it = mNodeStates.find(nodeId);
 
-        if (it != mNodeStates.end() && it->second.processor && it->second.processor->IsEnabled())
+        if (it != mNodeStates.end() && IsNodeEffectivelyEnabled(it->second))
         {
             ownLatency = std::max(it->second.processor->GetLatencySamples(), 0);
         }
@@ -1518,7 +1519,7 @@ void SignalGraphExecutor::SetNodeEnabled(const std::string& nodeId, bool enabled
 
     if (auto* state = FindNodeState(nodeId))
     {
-        const bool wasEnabled = state->processor && state->processor->IsEnabled();
+        const bool wasEnabled = IsNodeEffectivelyEnabled(*state);
 
         for (EffectProcessor* processor : {state->processor.get(), state->twin.get(), state->pendingTwin.get()})
         {
@@ -1537,12 +1538,14 @@ void SignalGraphExecutor::OnNodeBypassChanged(NodeState& state, bool wasEnabled)
     EffectProcessor* processor = state.processor.get();
 
     // Before SetGraph() there is no plan, and building one reads each processor's bypass.
-    if (!processor || mPlan.empty() || processor->IsEnabled() == wasEnabled || !processor->CanWiden())
+    const bool isEnabled = IsNodeEffectivelyEnabled(state);
+
+    if (!processor || mPlan.empty() || isEnabled == wasEnabled || !processor->CanWiden())
     {
         return;
     }
 
-    if (processor->IsEnabled())
+    if (isEnabled)
     {
         state.widenHoldSamples = 0;
         ResolveChannelLayout(false);
@@ -1551,6 +1554,45 @@ void SignalGraphExecutor::OnNodeBypassChanged(NodeState& state, bool wasEnabled)
     {
         // Still widening until the hold runs out (Process() counts it down), so nothing changes yet.
         state.widenHoldSamples = std::max(1, static_cast<int>(mSampleRate * kBypassedWidenerHoldSeconds));
+    }
+}
+
+bool SignalGraphExecutor::IsNodeEffectivelyEnabled(const NodeState& state) const noexcept
+{
+    return state.processor && state.processor->IsEnabled() &&
+           !(mGlobalCabBypass.load(std::memory_order_acquire) && state.isCabinet);
+}
+
+void SignalGraphExecutor::SetGlobalCabBypass(bool bypassed)
+{
+    const bool previous = mGlobalCabBypass.exchange(bypassed, std::memory_order_acq_rel);
+
+    for (auto& [nodeId, state] : mNodeStates)
+    {
+        if (auto* composite = dynamic_cast<CompositeEffectProcessor*>(state.processor.get()))
+        {
+            composite->SetInnerGlobalCabBypass(bypassed);
+        }
+
+        if (previous == bypassed || mPlan.empty() || !state.isCabinet || !state.processor ||
+            !state.processor->IsEnabled() || !state.processor->CanWiden())
+        {
+            continue;
+        }
+
+        if (!bypassed)
+        {
+            state.widenHoldSamples = 0;
+        }
+        else
+        {
+            state.widenHoldSamples = std::max(1, static_cast<int>(mSampleRate * kBypassedWidenerHoldSeconds));
+        }
+    }
+
+    if (previous != bypassed && !mPlan.empty() && !bypassed)
+    {
+        ResolveChannelLayout(false);
     }
 }
 

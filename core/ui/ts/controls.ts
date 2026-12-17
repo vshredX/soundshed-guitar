@@ -1,5 +1,5 @@
 import { appendLog } from "./logging.js";
-import { postMessage, sendGlobalChainParam, setOutputMuted, setParameter } from "./bridge.js";
+import { postMessage, sendGlobalChainParam, setGlobalCabBypass, setOutputMuted, setParameter } from "./bridge.js";
 import { uiState } from "./state.js";
 import type { GraphNode, SignalGraph } from "./types.js";
 import { EffectGuids } from "./effectGuids.js";
@@ -95,6 +95,44 @@ const knobInstances: Map<string, GenericKnob> = new Map();
 const outputMuteToggle = document.getElementById("output-mute-toggle") as HTMLButtonElement | null;
 /** The engine's output mute (setOutputMuted), applied after the output gain. */
 let outputMuted = false;
+/** Session-only global bypass of standalone IR and cabinet nodes (setGlobalCabBypass). */
+let globalCabBypass = false;
+
+function getHeaderCabBypassBtn(): HTMLButtonElement | null {
+  return document.getElementById("header-cab-bypass-btn") as HTMLButtonElement | null;
+}
+
+function updateGlobalCabBypassButtonState(): void {
+  const button = getHeaderCabBypassBtn();
+  if (!button) {
+    return;
+  }
+
+  button.classList.toggle("is-active", globalCabBypass);
+  button.setAttribute("aria-pressed", globalCabBypass ? "true" : "false");
+  button.title = globalCabBypass
+    ? "Cabinets bypassed (session only) — click to re-enable"
+    : "Bypass all standalone IR & cabinet nodes (session only)";
+  button.setAttribute(
+    "aria-label",
+    globalCabBypass ? "Cabinets bypassed. Click to re-enable" : "Bypass all standalone IR and cabinet nodes",
+  );
+  const label = button.querySelector(".header-cab-bypass-label");
+  if (label) {
+    label.textContent = globalCabBypass ? "No Cab" : "Cab";
+  }
+}
+
+export function applyGlobalCabBypass(bypassed: boolean): void {
+  globalCabBypass = bypassed;
+  updateGlobalCabBypassButtonState();
+}
+
+function toggleGlobalCabBypass(): void {
+  const bypassed = !globalCabBypass;
+  setGlobalCabBypass(bypassed);
+  applyGlobalCabBypass(bypassed);
+}
 
 function updateOutputMuteToggleState(): void {
   if (!outputMuteToggle) {
@@ -321,6 +359,13 @@ export function initializeControls(): void {
     outputMuteToggle.addEventListener("click", toggleOutputMute);
   }
   updateOutputMuteToggleState();
+
+  const cabBypassBtn = getHeaderCabBypassBtn();
+  if (cabBypassBtn && cabBypassBtn.dataset.bound !== "true") {
+    cabBypassBtn.dataset.bound = "true";
+    cabBypassBtn.addEventListener("click", toggleGlobalCabBypass);
+  }
+  updateGlobalCabBypassButtonState();
 }
 
 export function syncDoublerControlsFromState(): void {

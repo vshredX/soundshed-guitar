@@ -384,6 +384,7 @@ class Shell
     // The full layout (WideFrame.cpp).
     Ptr BuildTabBar();
     Ptr BuildHeader();
+    [[nodiscard]] Ptr BuildCabBypassButton(bool compactIconOnly, float width, float height, float iconSize);
     Ptr BuildPlayStage();
     Ptr BuildWideFooter();
     /// The demo clip chooser and its play button, as both footers show them.

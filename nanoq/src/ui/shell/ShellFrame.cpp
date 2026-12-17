@@ -208,6 +208,7 @@ Ptr Shell::BuildTopBar()
     more->Size(28, 28).IconSize(14).Caret(true);
     more->onClick = [this, b = more.get()] { OpenPresetMenu(b->Bounds()); };
 
+    auto cabBypass = BuildCabBypassButton(true, 28.0f, 28.0f, 15.0f);
     auto controls = std::make_shared<IconButton>(mTheme, mIcons, "", IconButton::Look::Boxed);
     controls->Size(76, 28).Label("CONTROLS", 9.0f);
     controls->Ink(mTheme.TextSecondary());
@@ -242,7 +243,7 @@ Ptr Shell::BuildTopBar()
             items.insert(items.end(), {Pad(0, 7, 0, 7, update), HGap(4)});
         }
 
-        items.insert(items.end(), {controls, HGap(6)});
+        items.insert(items.end(), {cabBypass, HGap(4), controls, HGap(6)});
         return FixedHeight(metrics::TopBarHeight(),
                            Dressed(mTheme, mTheme.Tertiary(), &Backdrops::controlBar, PadXY(0, 2, Row(items))));
     }
@@ -260,7 +261,7 @@ Ptr Shell::BuildTopBar()
         items.insert(items.end(), {Pad(0, 1, 0, 1, update), HGap(group)});
     }
 
-    items.insert(items.end(), {controls, HGap(6)});
+    items.insert(items.end(), {cabBypass, HGap(g), controls, HGap(6)});
     auto bar = Row(items);
     return FixedHeight(metrics::TopBarHeight(),
                        Dressed(mTheme, mTheme.Tertiary(), &Backdrops::controlBar, PadXY(0, 6, bar)));
@@ -268,11 +269,11 @@ Ptr Shell::BuildTopBar()
 
 int Shell::TouchBarExtras(float width, bool update)
 {
-    // The touch bar's buttons, the pill's least width and CONTROLS (BuildTopBar), and the update
-    // button when there is one.
+    // The touch bar's buttons, the pill's least width, cab bypass and CONTROLS (BuildTopBar), and
+    // the update button when there is one.
     constexpr float kHit = metrics::kTouchTarget;
     const float base =
-        7.0f + kHit + 160.0f + kHit + 2.0f + 4.0f * kHit + 4.0f + 82.0f + 6.0f + (update ? 110.0f : 0.0f);
+        7.0f + kHit + 160.0f + kHit + 2.0f + 4.0f * kHit + 4.0f + kHit + 4.0f + 82.0f + 6.0f + (update ? 110.0f : 0.0f);
     return width >= base + 2.0f * kHit ? 2 : width >= base + kHit ? 1 : 0;
 }
 

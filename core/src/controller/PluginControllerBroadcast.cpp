@@ -286,6 +286,7 @@ void PluginController::BroadcastState(StateScope scope)
     }
 
     state["outputMuted"] = mOutputMuted;
+    state["globalCabBypass"] = mGlobalCabBypass;
 
     // App settings — UI reads "appSettings". Applying them re-runs the demo-audio, recents,
     // tone-sharing and update-check passes and echoes an input-mode message back to us, so

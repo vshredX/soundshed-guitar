@@ -600,6 +600,9 @@ impl ProtocolClient {
         if let Some(muted) = m.get("outputMuted").and_then(|v| v.as_bool()) {
             state.output_muted = muted;
         }
+        if let Some(bypassed) = m.get("globalCabBypass").and_then(|v| v.as_bool()) {
+            state.global_cab_bypass = bypassed;
+        }
         if let Some(gc) = m.get("globalSignalChain").filter(|v| v.is_object()) {
             parse_global_chain(gc, &mut state.global_chain);
         }
@@ -1022,6 +1025,11 @@ impl ProtocolClient {
     pub fn set_output_muted(&self, state: &mut ClientState, muted: bool) {
         state.output_muted = muted;
         self.send("setOutputMuted", json!({ "muted": muted }));
+    }
+
+    pub fn set_global_cab_bypass(&self, state: &mut ClientState, bypassed: bool) {
+        state.global_cab_bypass = bypassed;
+        self.send("setGlobalCabBypass", json!({ "bypassed": bypassed }));
     }
 
     pub fn set_global_chain_param(&self, path: &str, value: Value) {

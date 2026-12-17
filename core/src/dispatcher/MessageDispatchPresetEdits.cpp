@@ -157,6 +157,12 @@ bool MessageDispatcher::DispatchPresetEdits(PluginController& c, const nlohmann:
         return true;
     }
 
+    if (type == "setGlobalCabBypass")
+    {
+        c.HandleSetGlobalCabBypassRequest(msg);
+        return true;
+    }
+
     return false;
 }
 } // namespace guitarfx

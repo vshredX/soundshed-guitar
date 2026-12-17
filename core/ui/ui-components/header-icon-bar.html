@@ -79,6 +79,20 @@
           <path d="M17 3.5v4h-4" />
         </svg>
       </button>
+      <button class="header-cab-bypass-btn" id="header-cab-bypass-btn" type="button" aria-pressed="false" title="Bypass all standalone IR &amp; cabinet nodes (session only)" aria-label="Bypass all standalone IR and cabinet nodes">
+        <svg class="cab-icon-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <circle cx="12" cy="13" r="4.5" />
+          <circle cx="12" cy="13" r="1.2" fill="currentColor" stroke="none" />
+          <path d="M8.5 6.5h7" />
+        </svg>
+        <svg class="cab-icon-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <circle cx="12" cy="13" r="4.5" opacity="0.35" />
+          <path d="M4 4l16 16" stroke-width="2.2" />
+        </svg>
+        <span class="header-cab-bypass-label">Cab</span>
+      </button>
       <!-- Shown by updateCheck.ts when the update server names a newer release;
            opens #update-modal. Stays up for the session once shown. -->
       <button class="header-update-btn" id="header-update-btn" type="button" title="A new version is available" hidden>

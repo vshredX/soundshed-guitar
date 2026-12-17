@@ -1135,6 +1135,7 @@ struct ClientState
     InputCapabilities inputCapabilities;
     OtherInputHint otherInputHint;
     bool outputMuted = false;
+    bool globalCabBypass = false;
     MixerState mixer;
 
     TelemetryState telemetry;

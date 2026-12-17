@@ -147,6 +147,75 @@ html[data-window-chrome="custom"] .app-title {
   stroke-linejoin: round;
 }
 
+/* Session-only global bypass of standalone IR & cabinet nodes (left of Update/Settings). */
+.header-cab-bypass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  margin-right: 8px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--border-light);
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.header-cab-bypass-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+  background: var(--overlay-light);
+}
+
+.header-cab-bypass-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.header-cab-bypass-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.header-cab-bypass-btn .cab-icon-off {
+  display: none;
+}
+
+.header-cab-bypass-btn.is-active .cab-icon-on {
+  display: none;
+}
+
+.header-cab-bypass-btn.is-active .cab-icon-off {
+  display: block;
+}
+
+.header-cab-bypass-btn.is-active {
+  border-color: #f08a65;
+  background: color-mix(in srgb, #f08a65 22%, transparent);
+  color: #ffb196;
+  box-shadow: 0 0 0 1px rgba(240, 138, 101, 0.35), 0 0 10px rgba(240, 138, 101, 0.25);
+}
+
+.header-cab-bypass-btn.is-active:hover {
+  background: color-mix(in srgb, #f08a65 30%, transparent);
+  color: #fff;
+}
+
 #fx-library-toggle {
   background: linear-gradient(180deg, #3a5a3a 0%, #2a4a2a 100%);
   border-color: #4a7a4a;

@@ -29,6 +29,8 @@ struct ExecutorSetup
     ChannelLayout inputLayout = ChannelLayout::Stereo;
     /// Both chains keep the two sides apart (SignalGraphExecutor::SetDualMono).
     bool dualMono = false;
+    /// Session-only bypass of standalone cabinet/IR nodes.
+    bool globalCabBypass = false;
 };
 
 /// The global pre-chain (input → gate → transpose) and post-chain (EQ → doubler → output)

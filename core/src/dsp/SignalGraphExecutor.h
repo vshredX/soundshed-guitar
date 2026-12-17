@@ -253,6 +253,15 @@ class SignalGraphExecutor
 
     /// Copy another executor's type defaults wholesale (does not touch existing nodes).
     void SeedNodeTypeConfigDefaults(const std::map<std::string, std::map<std::string, std::string>>& defaults);
+
+    /// Session-only override bypassing all standalone cabinet/IR nodes (kCabIr, kCabSimple)
+    /// without mutating node enabled state or the saved graph.
+    void SetGlobalCabBypass(bool bypassed);
+
+    [[nodiscard]] bool IsGlobalCabBypass() const noexcept
+    {
+        return mGlobalCabBypass.load(std::memory_order_acquire);
+    }
     bool LoadNodeResource(const std::string& nodeId, const ResourceRef& ref);
     bool LoadNodeResources(const std::string& nodeId, const std::vector<ResourceRef>& refs);
 
@@ -489,6 +498,8 @@ class SignalGraphExecutor
         std::vector<float> twinScratchLeft;
         std::vector<float> twinScratchRight;
         bool hasInput = false;
+        /// True when canonicalType is kCabIr or kCabSimple (affected by SetGlobalCabBypass).
+        bool isCabinet = false;
         /// Whether the node was timed this block, so Process() can publish "did not run" once the
         /// plan has run rather than at the start of the block. Audio thread only, like hasInput.
         bool timedThisBlock = false;
@@ -584,6 +595,7 @@ class SignalGraphExecutor
         bool isOutput = false;
         bool isSplitter = false;
         bool isMixer = false;
+        bool isCabinet = false;
         /// Its input is mono (or folded to mono by its channel mode), it has a mono path, and its
         /// type cannot widen: it runs ProcessMono on the left channel and the result is copied to
         /// the right. Set by the layout pass.
@@ -662,6 +674,7 @@ class SignalGraphExecutor
     /// A second instance of `node`, configured as the first was.
     std::unique_ptr<EffectProcessor> CreateDualMonoTwin(const GraphNode& node, std::vector<PendingResourceLoad>* loads);
     void AllocateBuffers(int maxBlockSize);
+    [[nodiscard]] bool IsNodeEffectivelyEnabled(const NodeState& state) const noexcept;
     [[nodiscard]] NodeState* FindNodeState(const std::string& id);
     [[nodiscard]] const NodeState* FindNodeState(const std::string& id) const;
     void ProcessPlannedNode(PlannedNode& planned, int numSamples, bool diagnosticsEnabled, bool collectLevels);
@@ -768,6 +781,7 @@ class SignalGraphExecutor
 
     std::atomic<bool> mSignalDiagnosticsEnabled{true};
     std::atomic<bool> mParallelLevelsEnabled{true};
+    std::atomic<bool> mGlobalCabBypass{false};
     std::atomic<bool> mCanRingOut{false};
     std::atomic<bool> mKeepsAwake{false};
 

@@ -3116,6 +3116,76 @@ void TestLooperMessages()
            "switching the feature off turns the engine's looper off");
 }
 
+void TestGlobalCabBypass()
+{
+    const auto sandboxRoot = Sandbox("global-cab-bypass");
+    Preset cabPreset;
+    cabPreset.id = "cab_test";
+    cabPreset.name = "Cab Test";
+    cabPreset.category = "Test";
+    cabPreset.graph.nodes = {Node("__input__", kNodeTypeInput), Node("cab_1", EffectGuids::kCabSimple),
+                             Node("__output__", kNodeTypeOutput)};
+    cabPreset.graph.edges = {GraphEdge{"__input__", "cab_1", 0, 0, 1.0}, GraphEdge{"cab_1", "__output__", 0, 0, 1.0}};
+    cabPreset.scenes.push_back({"scene-1", "Scene 1", cabPreset.graph});
+
+    {
+        LoopbackHost host(sandboxRoot);
+        PluginController controller(host);
+        controller.Initialize();
+        UiClient client([&controller](const std::string& json) { controller.HandleUIMessage(json); });
+        host.client = &client;
+        UiCommands commands(client);
+
+        client.Send("savePreset", {{"saveMode", "overwrite"},
+                                   {"presetId", cabPreset.id},
+                                   {"name", cabPreset.name},
+                                   {"preset", nlohmann::json::parse(PresetStorage::SerializeToJson(cabPreset))}});
+        client.Start();
+        Pump(controller, client);
+
+        commands.LoadPreset("cab_test");
+        Pump(controller, client);
+
+        Expect(!client.State().globalCabBypass, "globalCabBypass starts off");
+        Expect(!client.State().activePresetDirty, "loaded preset starts clean");
+
+        int notified = 0;
+        auto sub = client.Subscribe(Topic::GlobalChain, [&notified] { ++notified; });
+
+        commands.SetGlobalCabBypass(true);
+        Pump(controller, client);
+
+        Expect(client.State().globalCabBypass, "SetGlobalCabBypass(true) updates client state");
+        Expect(notified > 0, "globalCabBypassChanged notifies Topic::GlobalChain");
+        Expect(!client.State().activePresetDirty, "global cab bypass does not mark preset dirty");
+        const auto* clientCab = client.State().activePreset->graph.FindNode("cab_1");
+        const auto* engineCab = controller.GetActivePreset()->graph.FindNode("cab_1");
+        Expect(clientCab && clientCab->enabled, "client preset cab node stays enabled");
+        Expect(engineCab && engineCab->enabled, "engine preset cab node stays enabled");
+
+        commands.SetGlobalCabBypass(false);
+        Pump(controller, client);
+        Expect(!client.State().globalCabBypass, "SetGlobalCabBypass(false) clears state");
+
+        // Turn back on before teardown to verify it never persists to disk.
+        commands.SetGlobalCabBypass(true);
+        Pump(controller, client);
+        Expect(client.State().globalCabBypass, "globalCabBypass active before restart");
+    }
+
+    {
+        LoopbackHost host(sandboxRoot);
+        PluginController controller(host);
+        controller.Initialize();
+        UiClient client([&controller](const std::string& json) { controller.HandleUIMessage(json); });
+        host.client = &client;
+        client.Start();
+        Pump(controller, client);
+
+        Expect(!client.State().globalCabBypass, "globalCabBypass resets to false on fresh launch");
+    }
+}
+
 int main()
 {
     TestClientMirrorsTheEngine();
@@ -3163,6 +3233,7 @@ int main()
     TestToneSharing();
     TestChainHistory();
     TestTone3000AndHttp();
+    TestGlobalCabBypass();
 
     if (gFailures > 0)
     {

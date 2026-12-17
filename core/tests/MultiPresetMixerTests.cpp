@@ -1,11 +1,18 @@
 #include "dsp/MultiPresetMixer.h"
 #include "dsp/EffectGuids.h"
+#include "dsp/EffectRegistry.h"
+#include "dsp/effects/BuiltinEffects.h"
+#include "dsp/effects/CompositeEffectProcessor.h"
 #include "presets/PresetTypes.h"
 #include "resources/ResourceLibrary.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <random>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -944,6 +951,163 @@ int main()
         }
 
         allPassed = allPassed && routingOk;
+    }
+
+    // Session-only global cabinet bypass: skips kCabSimple and kCabIr (including inside
+    // composites and newly added presets) while leaving kReverbIr and preset node state intact.
+    {
+        bool cabBypassOk = true;
+        const auto expect = [&](bool condition, const std::string& what) {
+            if (!condition)
+            {
+                std::cerr << "Global cab bypass: " << what << std::endl;
+                cabBypassOk = false;
+            }
+        };
+        const auto near = [](float a, float b) { return std::fabs(a - b) < 1e-3f; };
+
+        namespace fs = std::filesystem;
+        const fs::path tempDir =
+            fs::temp_directory_path() / ("guitarfx_global_cab_bypass_" + std::to_string(std::random_device{}()));
+        std::error_code ec;
+        fs::create_directories(tempDir, ec);
+        const fs::path irPath = tempDir / "quarter_gain.wav";
+        {
+            std::vector<float> samples(128, 0.0f);
+            samples[0] = 0.25f;
+            const auto dataSize = static_cast<std::uint32_t>(samples.size() * sizeof(float));
+            const std::uint32_t riffSize = 36 + dataSize;
+            const std::uint32_t fmtSize = 16;
+            const std::uint16_t format = 3;
+            const std::uint16_t channels = 1;
+            const auto rate = static_cast<std::uint32_t>(kTestSampleRate);
+            const std::uint32_t byteRate = rate * sizeof(float);
+            const std::uint16_t blockAlign = sizeof(float);
+            const std::uint16_t bitsPerSample = 32;
+            std::ofstream file(irPath, std::ios::binary);
+            file.write("RIFF", 4);
+            file.write(reinterpret_cast<const char*>(&riffSize), 4);
+            file.write("WAVE", 4);
+            file.write("fmt ", 4);
+            file.write(reinterpret_cast<const char*>(&fmtSize), 4);
+            file.write(reinterpret_cast<const char*>(&format), 2);
+            file.write(reinterpret_cast<const char*>(&channels), 2);
+            file.write(reinterpret_cast<const char*>(&rate), 4);
+            file.write(reinterpret_cast<const char*>(&byteRate), 4);
+            file.write(reinterpret_cast<const char*>(&blockAlign), 2);
+            file.write(reinterpret_cast<const char*>(&bitsPerSample), 2);
+            file.write("data", 4);
+            file.write(reinterpret_cast<const char*>(&dataSize), 4);
+            file.write(reinterpret_cast<const char*>(samples.data()), dataSize);
+        }
+
+        RegisterAllEffects();
+
+        const std::string compositeType = "test-composite-simple-cab";
+        auto& registry = EffectRegistry::Instance();
+        if (!registry.HasType(compositeType))
+        {
+            CompositeEffectDefinition def;
+            def.id = compositeType;
+            def.name = compositeType;
+            def.category = "utility";
+            def.innerGraph = MakeLinearPreset("inner-cab", {EffectGuids::kCabSimple}).graph;
+            EffectTypeInfo info;
+            info.type = compositeType;
+            info.displayName = compositeType;
+            info.category = def.category;
+            registry.Register(info.type, info, [def]() { return std::make_unique<CompositeEffectProcessor>(def); });
+        }
+
+        MultiPresetMixer mixer;
+        ResourceLibrary lib;
+        mixer.SetResourceLibrary(&lib);
+        mixer.SetSleepOnSilenceEnabled(false);
+        mixer.Prepare(kTestSampleRate, kTestBlockSize);
+        expect(!mixer.IsGlobalCabBypass(), "globalCabBypass defaults to false");
+
+        const auto runDc = [&](float sample, int blocks) {
+            float last = 0.0f;
+            for (int b = 0; b < blocks; ++b)
+            {
+                std::vector<float> inL(static_cast<size_t>(kTestBlockSize), sample);
+                std::vector<float> inR(static_cast<size_t>(kTestBlockSize), sample);
+                std::vector<float> outL(static_cast<size_t>(kTestBlockSize), 0.0f);
+                std::vector<float> outR(static_cast<size_t>(kTestBlockSize), 0.0f);
+                float* inputs[2] = {inL.data(), inR.data()};
+                float* outputs[2] = {outL.data(), outR.data()};
+                mixer.Process(inputs, outputs, kTestBlockSize);
+                last = outL.back();
+            }
+            return last;
+        };
+
+        // 1. Simple Cabinet: DC is filtered when active, passes unchanged at 0.2f when globally bypassed.
+        auto simplePreset = MakeLinearPreset("simpleCab", {EffectGuids::kCabSimple});
+        expect(mixer.AddActivePreset(simplePreset, "simpleCab", "SimpleCab"), "add simpleCab preset");
+        mixer.SetPresetPan("simpleCab", -1.0);
+        const float activeSimple = runDc(0.2f, 40);
+        expect(std::fabs(activeSimple) < 0.08f, "active kCabSimple attenuates DC");
+
+        mixer.SetGlobalCabBypass(true);
+        expect(mixer.IsGlobalCabBypass(), "IsGlobalCabBypass returns true");
+        const float bypassedSimple = runDc(0.2f, 4);
+        expect(near(bypassedSimple, 0.2f), "globally bypassed kCabSimple passes DC unchanged");
+
+        const auto enabledCab = mixer.FindFirstEnabledNodeOfType(EffectGuids::kCabSimple);
+        expect(enabledCab.has_value() && enabledCab->second == "n0",
+               "kCabSimple node enabled state in preset remains true");
+
+        mixer.SetGlobalCabBypass(false);
+        const float restoredSimple = runDc(0.2f, 40);
+        expect(std::fabs(restoredSimple) < 0.08f, "disabling globalCabBypass restores kCabSimple processing");
+
+        // 2. IR Cabinet vs IR Reverb: kCabIr is bypassed while kReverbIr keeps processing.
+        mixer.RemoveActivePreset("simpleCab");
+        auto irCabPreset = MakeLinearPreset("irCab", {EffectGuids::kCabIr});
+        irCabPreset.graph.nodes[1].params["mix"] = 1.0;
+        irCabPreset.graph.nodes[1].params["normalizeIR"] = 0.0;
+        irCabPreset.graph.nodes[1].params["lowCutHz"] = 20.0;
+        irCabPreset.graph.nodes[1].params["highCutHz"] = 20000.0;
+        irCabPreset.graph.nodes[1].resources = {ResourceRef{"ir", {}, irPath.string()}};
+        expect(mixer.AddActivePreset(irCabPreset, "irCab", "IRCab"), "add irCab preset");
+        mixer.SetPresetPan("irCab", -1.0);
+        const float activeIrCab = runDc(0.2f, 12);
+        expect(activeIrCab < 0.1f, "active kCabIr scales/filters signal");
+
+        // Enable global bypass BEFORE adding irReverb and composite presets to verify inheritance too.
+        mixer.SetGlobalCabBypass(true);
+        const float bypassedIrCab = runDc(0.2f, 4);
+        expect(near(bypassedIrCab, 0.2f), "globally bypassed kCabIr passes signal unchanged");
+
+        mixer.RemoveActivePreset("irCab");
+        auto irRevPreset = MakeLinearPreset("irRev", {EffectGuids::kReverbIr});
+        irRevPreset.graph.nodes[1].params["mix"] = 1.0;
+        irRevPreset.graph.nodes[1].params["outputGain"] = -18.0;
+        irRevPreset.graph.nodes[1].resources = {ResourceRef{"ir", {}, irPath.string()}};
+        expect(mixer.AddActivePreset(irRevPreset, "irRev", "IRRev"), "add irRev preset");
+        mixer.SetPresetPan("irRev", -1.0);
+        const float activeIrRev = runDc(0.2f, 12);
+        expect(activeIrRev < 0.1f, "kReverbIr remains active while globalCabBypass is true");
+
+        // 3. Newly added preset + CompositeEffectProcessor containing kCabSimple inherit globalCabBypass.
+        mixer.RemoveActivePreset("irRev");
+        auto compPreset = MakeLinearPreset("compCab", {compositeType});
+        expect(mixer.AddActivePreset(compPreset, "compCab", "CompCab"), "add composite cab preset");
+        mixer.SetPresetPan("compCab", -1.0);
+        const float bypassedComp = runDc(0.2f, 4);
+        expect(near(bypassedComp, 0.2f), "new preset & composite inner kCabSimple inherit active globalCabBypass");
+
+        mixer.SetGlobalCabBypass(false);
+        const float restoredComp = runDc(0.2f, 40);
+        expect(std::fabs(restoredComp) < 0.08f, "disabling globalCabBypass restores composite inner kCabSimple");
+
+        fs::remove_all(tempDir, ec);
+        if (cabBypassOk)
+        {
+            std::cout << "MultiPresetMixer globalCabBypass test passed" << std::endl;
+        }
+        allPassed = allPassed && cabBypassOk;
     }
 
     return allPassed ? 0 : 1;

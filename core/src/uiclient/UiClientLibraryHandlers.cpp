@@ -402,6 +402,11 @@ void UiClient::RegisterLibraryHandlers()
         Notify(Topic::GlobalChain);
     });
 
+    On("globalCabBypassChanged", [this](const nlohmann::json& m) {
+        mState.globalCabBypass = m.value("bypassed", false);
+        Notify(Topic::GlobalChain);
+    });
+
     // One app setting the engine changed itself (a resource favourite).
     On("appSettingChanged", [this](const nlohmann::json& m) {
         const auto key = m.value("key", std::string{});

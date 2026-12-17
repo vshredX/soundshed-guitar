@@ -259,6 +259,7 @@ Ptr Shell::BuildStackTabs()
         row.insert(row.end(), {HGap(4), tool("ui-loop", "Looper", mLooperOpen, [this] { ToggleLooper(); })});
     }
 
+    auto cabBypass = BuildCabBypassButton(true, 28.0f, 28.0f, 16.0f);
     auto settings = std::make_shared<IconButton>(mTheme, mIcons, "ui-gear", IconButton::Look::Edged);
     settings->Size(28, 28).IconSize(15).Lit(mPage == Page::Settings);
     settings->onClick = [this] {
@@ -271,8 +272,33 @@ Ptr Shell::BuildStackTabs()
             ShowPage(Page::Settings);
         }
     };
-    row.insert(row.end(), {HGap(4), Pad(0, 4, 0, 4, settings), HGap(8)});
+    row.insert(row.end(), {HGap(4), Pad(0, 4, 0, 4, cabBypass), HGap(4), Pad(0, 4, 0, 4, settings), HGap(8)});
     return Dressed(mTheme, mTheme.Background(), &Backdrops::header, Row(row));
+}
+
+Ptr Shell::BuildCabBypassButton(bool compactIconOnly, float width, float height, float iconSize)
+{
+    auto button = std::make_shared<IconButton>(mTheme, mIcons, "ui-cab", IconButton::Look::Boxed);
+    button->Size(width, height).IconSize(iconSize).LitColour(el::rgba(240, 138, 101, 255));
+    button->onClick = [this] { mSession.Commands().SetGlobalCabBypass(!mState.globalCabBypass); };
+
+    const auto apply = [compactIconOnly](IconButton& b, bool bypassed) {
+        b.Lit(bypassed).Marked(bypassed && !compactIconOnly).Icon(bypassed ? "ui-cab-off" : "ui-cab");
+
+        if (!compactIconOnly)
+        {
+            b.Label(bypassed ? "NO CAB" : "CAB", 10.0f);
+        }
+
+        b.AccessName(bypassed ? "Cabinets bypassed. Click to re-enable" : "Bypass cabinets");
+        b.Tooltip(bypassed ? "Cabinets bypassed (session only) — click to re-enable"
+                           : "Bypass all standalone IR & cabinet nodes (session only)");
+    };
+
+    apply(*button, mState.globalCabBypass);
+    mLive.Bind(
+        button, [this] { return mState.globalCabBypass; }, apply);
+    return button;
 }
 
 Ptr Shell::BuildTabBar()
@@ -315,6 +341,8 @@ Ptr Shell::BuildTabBar()
     auto tabs = Tight(tabItems);
     // A newer release's Update button sits beside the gear, as the web UI's header pill does.
     std::vector<Ptr> row{HGap(38), Stretch(), tabs, Stretch()};
+    auto cabBypass = BuildCabBypassButton(false, 78.0f, 26.0f, 14.0f);
+    row.insert(row.end(), {Pad(0, 5, 0, 5, cabBypass), HGap(8)});
 
     if (auto update = BuildUpdateButton())
     {

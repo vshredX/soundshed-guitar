@@ -470,7 +470,30 @@ fn build_wide_tab_bar(s: &AppState, theme: &Theme) -> El {
         nav_tabs = nav_tabs.child(tab("JAM", s.page == Page::Jam, Page::Jam));
     }
 
-    let mut right_actions = row().w(180.0).justify_end().center_y().gap(6.0);
+    let cab_bypass_btn = skinned_button(
+        "wide/cab-bypass",
+        theme,
+        &s.assets,
+        if s.client.global_cab_bypass { ButtonLook::Unsaved } else { ButtonLook::Edged },
+        Some(if s.client.global_cab_bypass { "ui-cab-off" } else { "ui-cab" }),
+        Some(if s.client.global_cab_bypass { "NO CAB" } else { "CAB" }),
+        Some(78.0),
+        26.0,
+        14.0,
+        false,
+        |s| {
+            let next = !s.client.global_cab_bypass;
+            s.proto.set_global_cab_bypass(&mut s.client, next);
+        },
+    )
+    .help(if s.client.global_cab_bypass {
+        "Cabinets bypassed (session only) — click to re-enable"
+    } else {
+        "Bypass all standalone IR & cabinet nodes (session only)"
+    });
+
+    let mut right_actions = row().min_w(180.0).justify_end().center_y().gap(6.0);
+    right_actions = right_actions.child(cab_bypass_btn);
     if !s.client.ext.app_info.update_available_version.is_empty() {
         let ver = s.client.ext.app_info.update_available_version.clone();
         right_actions = right_actions.child(skinned_button(
@@ -631,6 +654,29 @@ fn build_compact_rail(s: &AppState, theme: &Theme, split: bool) -> El {
             .help("Update available"),
         );
     }
+    bottom_items = bottom_items.child(
+        skinned_button(
+            "rail/cab-bypass",
+            theme,
+            &s.assets,
+            if s.client.global_cab_bypass { ButtonLook::Unsaved } else { ButtonLook::Edged },
+            Some(if s.client.global_cab_bypass { "ui-cab-off" } else { "ui-cab" }),
+            None,
+            Some(38.0),
+            38.0,
+            17.0,
+            false,
+            |s| {
+                let next = !s.client.global_cab_bypass;
+                s.proto.set_global_cab_bypass(&mut s.client, next);
+            },
+        )
+        .help(if s.client.global_cab_bypass {
+            "Cabinets bypassed (session only) — click to re-enable"
+        } else {
+            "Bypass all standalone IR & cabinet nodes (session only)"
+        }),
+    );
     bottom_items = bottom_items.child(tool_btn("rail/settings", "ui-gear", s.page == Page::Settings, |s| {
             s.close_all_popovers();
             if s.page == Page::Settings {
@@ -708,6 +754,29 @@ fn build_portrait_nav_bar(s: &AppState, theme: &Theme) -> El {
         }));
     }
     bar = bar
+        .child(
+            skinned_button(
+                "pnav/cab-bypass",
+                theme,
+                &s.assets,
+                if s.client.global_cab_bypass { ButtonLook::Unsaved } else { ButtonLook::Tool },
+                Some(if s.client.global_cab_bypass { "ui-cab-off" } else { "ui-cab" }),
+                None,
+                Some(28.0),
+                28.0,
+                14.0,
+                false,
+                |s| {
+                    let next = !s.client.global_cab_bypass;
+                    s.proto.set_global_cab_bypass(&mut s.client, next);
+                },
+            )
+            .help(if s.client.global_cab_bypass {
+                "Cabinets bypassed (session only) — click to re-enable"
+            } else {
+                "Bypass all standalone IR & cabinet nodes (session only)"
+            }),
+        )
         .child(skinned_button("pnav/tuner", theme, &s.assets, if s.tuner_modal_open { ButtonLook::Active } else { ButtonLook::Tool }, Some("ui-tuner"), None, Some(28.0), 28.0, 13.0, false, |s| {
             let open = !s.tuner_modal_open;
             s.close_all_popovers();

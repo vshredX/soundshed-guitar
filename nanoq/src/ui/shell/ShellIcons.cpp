@@ -111,6 +111,12 @@ void AddShellIcons(Icons& icons)
     icons.Add("ui-out-muted", Svg("0 0 24 24", 2.0f,
                                   R"(<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M5 5l14 14" stroke-width="2.2"/>)"
                                   R"(<path d="M16.5 9.5c1.6 1 2.5 2.6 2.5 4.5s-.9 3.5-2.5 4.5" opacity="0.2"/>)"));
+    icons.Add("ui-cab", Svg("0 0 24 24", 2.0f,
+                            R"(<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/>)"
+                            R"(<circle cx="12" cy="13" r="1.2" fill="currentColor" stroke="none"/><path d="M8.5 6.5h7"/>)"));
+    icons.Add("ui-cab-off", Svg("0 0 24 24", 2.0f,
+                                R"(<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5" opacity="0.35"/>)"
+                                R"(<path d="M4 4l16 16" stroke-width="2.2"/>)"));
     icons.Add("ui-eq-bars", Svg("0 0 24 24", 2.0f, R"(<path d="M4 21v-7M12 21V3M20 21v-11"/>)"));
 
     // The footer (footer-bar.html).

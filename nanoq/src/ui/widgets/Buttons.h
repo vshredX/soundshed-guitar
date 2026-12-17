@@ -102,6 +102,8 @@ class IconButton final : public Pressable
             {"ui-up", "Up"},
             {"ui-speaker", "Mute"},
             {"ui-mute", "Unmute"},
+            {"ui-cab", "Bypass cabinets"},
+            {"ui-cab-off", "Cabinets bypassed"},
             {"ui-tuner", "Tuner"},
             {"ui-midi", "MIDI and automation"},
             {"ui-pads", "Setlists"},

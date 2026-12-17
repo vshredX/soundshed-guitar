@@ -370,6 +370,12 @@ pub fn apply_extended_message(msg_type: &str, m: &Value, state: &mut ClientState
             }
             true
         }
+        "globalCabBypassChanged" => {
+            if let Some(bypassed) = m.get("bypassed").and_then(|v| v.as_bool()) {
+                state.global_cab_bypass = bypassed;
+            }
+            true
+        }
         "compositePresetList" => {
             if let Some(arr) = m.get("compositePresets").and_then(|v| v.as_array()) {
                 state.ext.mixer.composite_presets = arr

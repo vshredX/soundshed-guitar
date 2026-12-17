@@ -57,6 +57,7 @@ ExecutorSetup MultiPresetMixer::MakeExecutorSetup() const
     setup.maxBlockSize = mMaxBlockSize;
     setup.inputLayout = CurrentInputLayout();
     setup.dualMono = (mEffectiveInputMode == InputMode::DualMono);
+    setup.globalCabBypass = mGlobalCabBypass.load(std::memory_order_acquire);
     return setup;
 }
 
@@ -273,6 +274,7 @@ std::unique_ptr<PresetInstance> MultiPresetMixer::BuildInstance(const Preset& pr
     // Before SetGraph, so the plan is built for the layout it will run with.
     inst->executor.SetInputLayout(mRigInputLayout.load(std::memory_order_acquire));
     inst->executor.SetDualMono(mGraphsDualMono.load(std::memory_order_acquire));
+    inst->executor.SetGlobalCabBypass(mGlobalCabBypass.load(std::memory_order_acquire));
 
     // A rebuild of a running slot (a chain edit, a scene) lets each hosted plugin take over the
     // instance its node already has instead of making another: every edit used to re-create
@@ -735,6 +737,19 @@ void MultiPresetMixer::SetNodeTypeConfigDefault(const std::string& type, const s
 
     mGlobalChain.Pre().SetNodeTypeConfigDefault(type, key, value);
     mGlobalChain.Post().SetNodeTypeConfigDefault(type, key, value);
+}
+
+void MultiPresetMixer::SetGlobalCabBypass(bool bypassed)
+{
+    mGlobalCabBypass.store(bypassed, std::memory_order_release);
+
+    for (auto& inst : mVoices.Instances())
+    {
+        inst->executor.SetGlobalCabBypass(bypassed);
+    }
+
+    mGlobalChain.Pre().SetGlobalCabBypass(bypassed);
+    mGlobalChain.Post().SetGlobalCabBypass(bypassed);
 }
 
 std::optional<std::pair<std::string, std::string>> MultiPresetMixer::FindFirstEnabledNodeOfType(

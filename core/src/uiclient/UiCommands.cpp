@@ -1062,6 +1062,11 @@ void UiCommands::SetOutputMuted(bool muted)
     mClient.Send("setOutputMuted", {{"muted", muted}});
 }
 
+void UiCommands::SetGlobalCabBypass(bool bypassed)
+{
+    mClient.Send("setGlobalCabBypass", {{"bypassed", bypassed}});
+}
+
 void UiCommands::SetInputMode(bool monoMode, int inputChannel, bool dualMono)
 {
     mClient.Send("setInputMode", {{"monoMode", monoMode}, {"inputChannel", inputChannel}, {"dualMono", dualMono}});

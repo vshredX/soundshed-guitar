@@ -76,6 +76,8 @@ void SignalGraphExecutor::BuildExecutionPlan()
     for (auto& [id, state] : mNodeStates)
     {
         state.canonicalType = registry.Resolve(state.type);
+        state.isCabinet =
+            (state.canonicalType == EffectGuids::kCabIr || state.canonicalType == EffectGuids::kCabSimple);
 
         const auto planIndex = static_cast<int>(mPlan.size());
         planIndexById[id] = planIndex;
@@ -86,6 +88,7 @@ void SignalGraphExecutor::BuildExecutionPlan()
         planned.isOutput = (state.type == kNodeTypeOutput) || (id == "__output__");
         planned.isSplitter = (state.type == kNodeTypeSplitter);
         planned.isMixer = (state.type == kNodeTypeMixer);
+        planned.isCabinet = state.isCabinet;
 
         if (planned.isMixer && state.processor)
         {
@@ -327,7 +330,8 @@ void SignalGraphExecutor::ResolveChannelLayout(bool notifyAll)
             // A bypassed effect passes its input on as it arrived, so it widens nothing, unless it
             // is still holding its stereo (kBypassedWidenerHoldSeconds). A mixer pans its inputs as
             // it gathers them, bypassed or not.
-            const bool widens = canWiden && (processor->IsEnabled() || state.widenHoldSamples > 0 || planned.isMixer);
+            const bool widens =
+                canWiden && (IsNodeEffectivelyEnabled(state) || state.widenHoldSamples > 0 || planned.isMixer);
             const bool outputStereo = !monoMode && (inputStereo || widens);
             const bool processesMono = !inputStereo || monoMode;
             const bool inputChanged = (inputStereo != state.inputStereo);
@@ -628,7 +632,8 @@ void SignalGraphExecutor::ProcessPlannedNode(PlannedNode& planned, int numSample
 
     if (processor)
     {
-        const bool enabled = processor->IsEnabled();
+        const bool enabled =
+            processor->IsEnabled() && !(mGlobalCabBypass.load(std::memory_order_acquire) && planned.isCabinet);
 
         if (planned.isOutput)
         {

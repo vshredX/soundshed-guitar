@@ -145,6 +145,12 @@ class CompositeEffectProcessor : public EffectProcessor
         mInnerExecutor.SeedNodeTypeConfigDefaults(defaults);
     }
 
+    /// Forward session-only global cabinet bypass into the wrapped graph.
+    void SetInnerGlobalCabBypass(bool bypassed)
+    {
+        mInnerExecutor.SetGlobalCabBypass(bypassed);
+    }
+
   private:
     /// Build the exposed parameter lookup map.
     void BuildParamMap();

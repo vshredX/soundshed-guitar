@@ -700,6 +700,7 @@ pub struct ClientState {
     pub resources: HashMap<String, Vec<LibraryResource>>,
     pub global_chain: GlobalChainConfig,
     pub output_muted: bool,
+    pub global_cab_bypass: bool,
     pub telemetry: TelemetryState,
     pub missing_node_resources: HashSet<String>,
     pub demo_clips: Vec<DemoClip>,
@@ -748,6 +749,7 @@ impl Default for ClientState {
             resources: HashMap::new(),
             global_chain: GlobalChainConfig::default(),
             output_muted: false,
+            global_cab_bypass: false,
             telemetry: TelemetryState::default(),
             missing_node_resources: HashSet::new(),
             demo_clips: vec![DemoClip {

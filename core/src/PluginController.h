@@ -645,6 +645,7 @@ class PluginController
     void HandleSetSetlistCursorRequest(const nlohmann::json& payload);
     void HandleSetResourceFavoriteRequest(const nlohmann::json& payload);
     void HandleSetOutputMutedRequest(const nlohmann::json& payload);
+    void HandleSetGlobalCabBypassRequest(const nlohmann::json& payload);
     void SendActivePresetLoaded(bool created = false);
     /// The demo clips in ui/demo/clips.json as [{id, title}]; a clip's file (empty if unknown).
     [[nodiscard]] nlohmann::json LoadDemoClipManifest() const;
@@ -1317,6 +1318,7 @@ class PluginController
     double mNextDirtyCheckSeconds = 0.0;
     bool mActivePresetDirty = false;
     bool mOutputMuted = false;
+    bool mGlobalCabBypass = false;
 
     // Per-slot preset JSON cache, kept in sync with MultiPresetMixer instances.
     // Used by BroadcastState to send full graph data to the UI for each mixer slot.

@@ -272,6 +272,7 @@ class UiCommands
     void SetGlobalChainParam(const std::string& path, double value);
     void SetGlobalChainToggle(const std::string& path, bool enabled);
     void SetOutputMuted(bool muted);
+    void SetGlobalCabBypass(bool bypassed);
     /// inputChannel: which input mono takes, 0 input 1, 1 input 2, 2 both summed. dualMono: with
     /// mono off, run a stereo input as two mono chains.
     void SetInputMode(bool monoMode, int inputChannel, bool dualMono = false);

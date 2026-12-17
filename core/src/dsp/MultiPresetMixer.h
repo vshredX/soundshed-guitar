@@ -247,6 +247,15 @@ class MultiPresetMixer
         return mOutputMuted.load(std::memory_order_relaxed);
     }
 
+    /// Session-only bypass of all standalone cabinet/IR nodes (kCabIr, kCabSimple).
+    /// Never persisted or written into preset graphs.
+    void SetGlobalCabBypass(bool bypassed);
+
+    [[nodiscard]] bool IsGlobalCabBypass() const noexcept
+    {
+        return mGlobalCabBypass.load(std::memory_order_acquire);
+    }
+
     [[nodiscard]] double GetMasterGain() const
     {
         return mMasterGain;
@@ -764,6 +773,7 @@ class MultiPresetMixer
     float mMixGainApplied = 1.0f;
     double mMasterGain = 1.0;
     std::atomic<bool> mOutputMuted{false};
+    std::atomic<bool> mGlobalCabBypass{false};
     std::atomic<bool> mMonoOutputUnity{false};
     bool mLimiterEnabled = false;
     std::atomic<bool> mMultiThreadedProcessingEnabled{rtparallel::kParallelDspSupported};

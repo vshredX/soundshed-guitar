@@ -142,6 +142,12 @@ export function setOutputMuted(muted: boolean): void {
   appendLog(`setOutputMuted → ${muted}`);
 }
 
+/** Session-only bypass of standalone IR & cabinet nodes; answered by "globalCabBypassChanged". */
+export function setGlobalCabBypass(bypassed: boolean): void {
+  postMessage({ type: "setGlobalCabBypass", bypassed });
+  appendLog(`setGlobalCabBypass → ${bypassed}`);
+}
+
 /** Marks or unmarks one library resource as a favourite; answered by "appSettingChanged". */
 export function sendResourceFavorite(resourceId: string, favorite: boolean): void {
   postMessage({ type: "setResourceFavorite", resourceId, favorite });

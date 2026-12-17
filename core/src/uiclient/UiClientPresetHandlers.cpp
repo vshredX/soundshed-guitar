@@ -333,6 +333,12 @@ void UiClient::RegisterPresetHandlers()
             Notify(Topic::GlobalChain);
         }
 
+        if (m.contains("globalCabBypass"))
+        {
+            s.globalCabBypass = m.value("globalCabBypass", false);
+            Notify(Topic::GlobalChain);
+        }
+
         if (m.contains("mixer") && m["mixer"].is_object())
         {
             ApplyMixer(s, m["mixer"]);

@@ -12,7 +12,7 @@ import { applyDensityAppSettings } from "../compactMode.js";
 import { renderCompositeList } from "../compositeEditor.js";
 import { handleCompositeLibrary } from "../compositeEffects.js";
 import type { CompositeEffectDefinition } from "../compositeTypes.js";
-import { applyOutputMuted, handleAmpCabStateChanged, syncControlsFromState } from "../controls.js";
+import { applyGlobalCabBypass, applyOutputMuted, handleAmpCabStateChanged, syncControlsFromState } from "../controls.js";
 import { applyStoredInputChannel, handleInputModeChanged, handleOtherInputSignalDetected } from "../inputMode.js";
 import type { InputModeChangedPayload, OtherInputSignalDetectedPayload } from "../inputMode.js";
 import { handleCustomEffectLibrary } from "../customEffects.js";
@@ -150,6 +150,10 @@ export function onState(payload: IncomingPayload): void {
   const outputMuted = (payload as { outputMuted?: unknown }).outputMuted;
   if (typeof outputMuted === "boolean") {
     applyOutputMuted(outputMuted);
+  }
+  const globalCabBypass = (payload as { globalCabBypass?: unknown }).globalCabBypass;
+  if (typeof globalCabBypass === "boolean") {
+    applyGlobalCabBypass(globalCabBypass);
   }
   const automation = (payload as { automation?: AutomationSlot[] }).automation;
   if (automation) {
@@ -297,6 +301,11 @@ export function onError(payload: IncomingPayload): void {
 /** The output mute changed: the engine's answer to "setOutputMuted". */
 export function onOutputMutedChanged(payload: IncomingPayload): void {
   applyOutputMuted((payload as { muted?: unknown }).muted === true);
+}
+
+/** Session-only global cab bypass changed: the engine's answer to "setGlobalCabBypass". */
+export function onGlobalCabBypassChanged(payload: IncomingPayload): void {
+  applyGlobalCabBypass((payload as { bypassed?: unknown }).bypassed === true);
 }
 
 /**

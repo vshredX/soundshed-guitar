@@ -10,6 +10,7 @@ void GlobalChainEngine::Load(SignalGraphExecutor& executor, const SignalGraph& g
     executor.SetResourceLibrary(setup.resourceLibrary);
     executor.SetInputLayout(inputLayout);
     executor.SetDualMono(setup.dualMono);
+    executor.SetGlobalCabBypass(setup.globalCabBypass);
 
     if (setup.nodeTypeConfigDefaults != nullptr)
     {

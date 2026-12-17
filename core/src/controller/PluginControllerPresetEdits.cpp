@@ -420,6 +420,21 @@ void PluginController::HandleSetOutputMutedRequest(const nlohmann::json& payload
     SendMessageToUI(msg.dump());
 }
 
+void PluginController::HandleSetGlobalCabBypassRequest(const nlohmann::json& payload)
+{
+    mGlobalCabBypass = payload.value("bypassed", false);
+    {
+        std::lock_guard<std::mutex> lock(mDSPMutex);
+        mPresetMixer.SetGlobalCabBypass(mGlobalCabBypass);
+    }
+    UpdateHostLatency();
+
+    nlohmann::json msg;
+    msg["type"] = "globalCabBypassChanged";
+    msg["bypassed"] = mGlobalCabBypass;
+    SendMessageToUI(msg.dump());
+}
+
 // ── Unsaved changes ─────────────────────────────────────────────────────────
 
 std::string PluginController::PresetComparisonForm(const Preset& preset)
